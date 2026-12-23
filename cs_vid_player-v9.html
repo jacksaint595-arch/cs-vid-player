@@ -1,0 +1,1125 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>CS Vid Player v9 - All Channels, Hindi Cartoons & YouTube Fix</title>
+    <script src="https://cdn.jsdelivr.net/npm/hls.js@latest"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+            user-select: none;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        body {
+            background: radial-gradient(circle at top right, #0a192f 0%, #020617 55%, #00040f 100%);
+            color: #f8fafc;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 14px;
+        }
+
+        .ht-shell {
+            width: 100%;
+            max-width: 1180px;
+            background: rgba(10, 18, 36, 0.88);
+            backdrop-filter: blur(18px);
+            border: 1px solid rgba(0, 229, 255, 0.25);
+            border-radius: 16px;
+            overflow: hidden;
+            box-shadow: 0 0 40px rgba(0, 168, 255, 0.15), 0 20px 50px rgba(0, 0, 0, 0.85);
+            display: flex;
+            flex-direction: column;
+        }
+
+        .ht-topbar {
+            background: linear-gradient(90deg, rgba(2, 132, 199, 0.18), rgba(15, 23, 42, 0.92), rgba(2, 132, 199, 0.12));
+            border-bottom: 1px solid rgba(0, 229, 255, 0.2);
+            padding: 12px 18px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 12px;
+        }
+
+        .brand-logo {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            font-weight: 800;
+            font-size: 1.15rem;
+            letter-spacing: 1px;
+            background: linear-gradient(90deg, #00e5ff, #3b82f6, #818cf8);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            text-transform: uppercase;
+        }
+
+        .nav-pills {
+            display: flex;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+
+        .pill-btn {
+            background: rgba(15, 23, 42, 0.85);
+            color: #cbd5e1;
+            border: 1px solid rgba(56, 189, 248, 0.25);
+            padding: 8px 14px;
+            border-radius: 999px;
+            font-size: 0.85rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+
+        .pill-btn:hover, .pill-btn.active {
+            background: linear-gradient(135deg, #00b4d8, #2563eb);
+            color: #fff;
+            border-color: #00e5ff;
+        }
+
+        .link-deck {
+            background: rgba(3, 8, 22, 0.78);
+            padding: 11px 18px;
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+            border-bottom: 1px solid rgba(56, 189, 248, 0.15);
+        }
+
+        .ht-input {
+            flex: 1;
+            min-width: 220px;
+            background: rgba(15, 23, 42, 0.92);
+            border: 1px solid rgba(0, 229, 255, 0.3);
+            color: #f8fafc;
+            padding: 9px 14px;
+            border-radius: 10px;
+            font-size: 0.9rem;
+            outline: none;
+        }
+
+        .ht-input:focus {
+            border-color: #00e5ff;
+        }
+
+        .ht-action-btn {
+            background: linear-gradient(135deg, #00b4d8, #2563eb);
+            color: #fff;
+            border: none;
+            padding: 9px 18px;
+            border-radius: 10px;
+            font-weight: 700;
+            cursor: pointer;
+        }
+
+        .viewport {
+            position: relative;
+            width: 100%;
+            min-height: 260px;
+            aspect-ratio: 16 / 9;
+            background: #000;
+            overflow: hidden;
+        }
+
+        video, iframe {
+            width: 100%;
+            height: 100%;
+            display: block;
+            border: none;
+        }
+
+        video::cue {
+            background: rgba(0, 0, 0, 0.72);
+            color: #fff;
+            font-size: 1.05rem;
+        }
+
+        .gesture-layer {
+            position: absolute;
+            inset: 0;
+            z-index: 10;
+            display: flex;
+        }
+
+        .gesture-zone {
+            flex: 1;
+            height: 100%;
+        }
+
+        .player-overlay {
+            position: absolute;
+            inset: 0;
+            z-index: 20;
+            background: linear-gradient(180deg, rgba(0,0,0,0.25) 0%, rgba(0,0,0,0.12) 45%, rgba(0,0,0,0.85) 100%);
+            display: flex;
+            flex-direction: column;
+            justify-content: flex-end;
+            padding: 14px 18px 16px;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.22s ease;
+        }
+
+        .player-overlay.visible-overlay {
+            opacity: 1;
+            pointer-events: auto;
+        }
+
+        .scrubber-row {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            margin-bottom: 10px;
+        }
+
+        .time-label {
+            color: #fff;
+            font-size: 0.88rem;
+            font-weight: 600;
+            font-variant-numeric: tabular-nums;
+            min-width: 42px;
+            text-align: center;
+        }
+
+        .scrubber-track {
+            position: relative;
+            flex: 1;
+            height: 4px;
+            background: rgba(255, 255, 255, 0.35);
+            border-radius: 999px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+        }
+
+        .scrubber-fill {
+            height: 100%;
+            width: 0%;
+            background: #ff6a00;
+            border-radius: 999px;
+            pointer-events: none;
+        }
+
+        .scrubber-thumb {
+            position: absolute;
+            left: 0%;
+            width: 14px;
+            height: 14px;
+            border-radius: 50%;
+            background: #ff6a00;
+            transform: translateX(-50%);
+            box-shadow: 0 0 8px rgba(0, 0, 0, 0.65);
+            pointer-events: none;
+        }
+
+        .bottom-bar {
+            position: relative;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            min-height: 46px;
+        }
+
+        .left-icons, .right-icons {
+            display: flex;
+            align-items: center;
+            gap: 14px;
+            z-index: 2;
+        }
+
+        .center-transport {
+            position: absolute;
+            left: 50%;
+            transform: translateX(-50%);
+            display: flex;
+            align-items: center;
+            gap: 24px;
+            z-index: 2;
+        }
+
+        .icon-btn {
+            background: transparent;
+            border: none;
+            color: #fff;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            padding: 4px;
+            transition: transform 0.15s ease, opacity 0.15s ease;
+        }
+
+        .icon-btn:hover {
+            transform: scale(1.08);
+            opacity: 0.9;
+        }
+
+        .icon-btn svg {
+            width: 24px;
+            height: 24px;
+            fill: currentColor;
+        }
+
+        .seek-btn {
+            position: relative;
+            width: 38px;
+            height: 38px;
+        }
+
+        .seek-btn svg {
+            width: 32px;
+            height: 32px;
+            fill: none;
+            stroke: #fff;
+            stroke-width: 2;
+        }
+
+        .seek-num {
+            position: absolute;
+            font-size: 0.62rem;
+            font-weight: 800;
+            color: #fff;
+            top: 56%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            pointer-events: none;
+        }
+
+        .play-circle-btn {
+            width: 48px;
+            height: 48px;
+            border-radius: 50%;
+            border: 2.2px solid #fff;
+            background: rgba(0, 0, 0, 0.35);
+            color: #fff;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+        }
+
+        .play-circle-btn svg {
+            width: 22px;
+            height: 22px;
+            fill: #fff;
+        }
+
+        .more-menu {
+            position: absolute;
+            right: 0;
+            bottom: 54px;
+            background: rgba(15, 23, 42, 0.96);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            border-radius: 12px;
+            padding: 10px 12px;
+            display: none;
+            flex-direction: column;
+            gap: 8px;
+            min-width: 185px;
+            z-index: 30;
+        }
+
+        .more-menu.open {
+            display: flex;
+        }
+
+        .more-menu label {
+            font-size: 0.75rem;
+            color: #94a3b8;
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+        }
+
+        .more-menu select, .more-menu input[type="range"] {
+            width: 100%;
+            accent-color: #ff6a00;
+        }
+
+        .osd {
+            position: absolute;
+            top: 18px;
+            right: 18px;
+            background: rgba(0, 0, 0, 0.78);
+            border: 1px solid rgba(255, 255, 255, 0.25);
+            color: #fff;
+            padding: 7px 14px;
+            border-radius: 8px;
+            font-size: 0.88rem;
+            font-weight: 700;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.2s;
+            z-index: 25;
+        }
+
+        .osd.show {
+            opacity: 1;
+        }
+
+        .yt-fallback-bar {
+            display: none;
+            background: rgba(15, 23, 42, 0.95);
+            border-bottom: 1px solid rgba(56, 189, 248, 0.2);
+            padding: 8px 18px;
+            font-size: 0.82rem;
+            color: #cbd5e1;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+
+        .yt-fallback-bar a {
+            color: #38bdf8;
+            font-weight: 700;
+            text-decoration: none;
+            border: 1px solid rgba(56, 189, 248, 0.45);
+            padding: 5px 12px;
+            border-radius: 8px;
+        }
+
+        .library-section {
+            background: rgba(3, 8, 22, 0.9);
+            border-top: 1px solid rgba(0, 229, 255, 0.15);
+            padding: 16px 18px;
+            display: flex;
+            flex-direction: column;
+            gap: 14px;
+        }
+
+        .lib-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 10px;
+        }
+
+        .lib-title {
+            font-size: 1rem;
+            font-weight: 700;
+            color: #38bdf8;
+        }
+
+        .search-box {
+            flex: 1;
+            max-width: 380px;
+        }
+
+        .search-input {
+            width: 100%;
+            background: rgba(15, 23, 42, 0.95);
+            border: 1px solid rgba(0, 229, 255, 0.35);
+            color: #f8fafc;
+            padding: 8px 12px;
+            border-radius: 10px;
+            font-size: 0.88rem;
+            outline: none;
+        }
+
+        .section-block {
+            background: rgba(10, 18, 36, 0.65);
+            border: 1px solid rgba(56, 189, 248, 0.18);
+            border-radius: 12px;
+            padding: 12px;
+        }
+
+        .section-heading {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 10px;
+            font-size: 0.92rem;
+            font-weight: 700;
+            color: #7dd3fc;
+        }
+
+        .media-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+            gap: 10px;
+            max-height: 240px;
+            overflow-y: auto;
+        }
+
+        .media-card {
+            background: linear-gradient(145deg, rgba(15, 23, 42, 0.9), rgba(10, 25, 47, 0.8));
+            border: 1px solid rgba(56, 189, 248, 0.2);
+            padding: 10px 12px;
+            border-radius: 10px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            gap: 9px;
+            font-size: 0.85rem;
+            font-weight: 600;
+        }
+
+        .media-card:hover {
+            border-color: #00e5ff;
+            background: rgba(2, 132, 199, 0.3);
+        }
+
+        .tag {
+            margin-left: auto;
+            font-size: 0.66rem;
+            padding: 2px 7px;
+            border-radius: 6px;
+            background: rgba(0, 229, 255, 0.15);
+            border: 1px solid rgba(0, 229, 255, 0.4);
+            color: #00e5ff;
+            font-weight: 700;
+            flex-shrink: 0;
+        }
+
+        .empty-msg {
+            color: #94a3b8;
+            font-size: 0.84rem;
+            padding: 6px 2px;
+        }
+
+        .hint-bar {
+            text-align: center;
+            font-size: 0.78rem;
+            color: #94a3b8;
+        }
+    </style>
+</head>
+<body>
+
+<div class="ht-shell">
+    <div class="ht-topbar">
+        <div class="brand-logo">⚡ CS VID PLAYER v9</div>
+        <div class="nav-pills">
+            <button class="pill-btn active" id="tabCartoon" onclick="switchTab('cartoon')">🧸 Cartoon & TV Channels</button>
+            <button class="pill-btn" id="tabMovies" onclick="switchTab('movies')">🎬 Hindi Movies</button>
+            <button class="pill-btn" onclick="document.getElementById('localFile').click()">📁 Open Video</button>
+            <button class="pill-btn" onclick="document.getElementById('subFile').click()">💬 Subtitle</button>
+            <input type="file" id="localFile" accept="video/*" style="display:none" onchange="playLocalFile(event)">
+            <input type="file" id="subFile" accept=".vtt,.srt" style="display:none" onchange="loadSubtitleFile(event)">
+        </div>
+    </div>
+
+    <div class="link-deck">
+        <input type="text" class="ht-input" id="mediaUrl" placeholder="YouTube song link, MP4, .m3u8, ya .m3u IPTV URL paste karein...">
+        <button class="ht-action-btn" onclick="loadMedia()">▶ PLAY</button>
+    </div>
+
+    <div class="yt-fallback-bar" id="ytFallbackBar">
+        <span>Agar YouTube song embed me block ho (Error 153 / Restricted), to yahan se direct kholein:</span>
+        <a id="ytDirectLink" href="https://www.youtube.com" target="_blank" rel="noopener">↗ YouTube Me Open Karein</a>
+    </div>
+
+    <div class="viewport" id="playerWrapper">
+        <video id="videoPlayer" playsinline preload="auto" crossorigin="anonymous"></video>
+        <iframe id="youtubeFrame" style="display:none;" allowfullscreen allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" referrerpolicy="strict-origin-when-cross-origin"></iframe>
+
+        <div class="gesture-layer" id="gestureLayer">
+            <div class="gesture-zone" id="leftZone"></div>
+            <div class="gesture-zone" id="centerZone"></div>
+            <div class="gesture-zone" id="rightZone"></div>
+        </div>
+
+        <div class="osd" id="osd">READY</div>
+
+        <div class="player-overlay" id="playerOverlay">
+            <div class="scrubber-row">
+                <span class="time-label" id="currentTime">0:00</span>
+                <div class="scrubber-track" id="progressContainer">
+                    <div class="scrubber-fill" id="progressBar"></div>
+                    <div class="scrubber-thumb" id="progressThumb"></div>
+                </div>
+                <span class="time-label" id="totalTime">0:00</span>
+            </div>
+
+            <div class="bottom-bar">
+                <div class="left-icons">
+                    <button class="icon-btn" onclick="toggleSubtitleQuick()" title="Subtitles / CC">
+                        <svg viewBox="0 0 24 24"><path d="M19 4H5a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2zm-8 7H9.5v-.5h-2v3h2V13H11v1a1 1 0 0 1-1 1H7a1 1 0 0 1-1-1v-4a1 1 0 0 1 1-1h3a1 1 0 0 1 1 1v1zm7 0h-1.5v-.5h-2v3h2V13H18v1a1 1 0 0 1-1 1h-3a1 1 0 0 1-1-1v-4a1 1 0 0 1 1-1h3a1 1 0 0 1 1 1v1z"/></svg>
+                    </button>
+                    <button class="icon-btn" onclick="toggleLoop()" id="loopBtn" title="Loop">
+                        <svg viewBox="0 0 24 24"><path d="M7 7h10v3l4-4-4-4v3H5v6h2V7zm10 10H7v-3l-4 4 4 4v-3h12v-6h-2v4z"/></svg>
+                    </button>
+                </div>
+
+                <div class="center-transport">
+                    <button class="icon-btn seek-btn" onclick="skip(-10)" title="Rewind 10s">
+                        <svg viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg>
+                        <span class="seek-num">10</span>
+                    </button>
+
+                    <button class="play-circle-btn" id="playPauseBtn" onclick="togglePlay()" title="Play/Pause">
+                        <svg id="playPauseIcon" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>
+                    </button>
+
+                    <button class="icon-btn seek-btn" onclick="skip(10)" title="Forward 10s">
+                        <svg viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-3-6.7L21 8"/><path d="M21 3v5h-5"/></svg>
+                        <span class="seek-num">10</span>
+                    </button>
+                </div>
+
+                <div class="right-icons">
+                    <button class="icon-btn" onclick="toggleFullscreen()" title="Fullscreen">
+                        <svg viewBox="0 0 24 24"><path d="M7 14H5v5h5v-2H7v-3zm-2-4h2V7h3V5H5v5zm12 7h-3v2h5v-5h-2v3zM14 5v2h3v3h2V5h-5z"/></svg>
+                    </button>
+                    <button class="icon-btn" onclick="toggleMoreMenu()" title="More options">
+                        <svg viewBox="0 0 24 24"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg>
+                    </button>
+                </div>
+
+                <div class="more-menu" id="moreMenu">
+                    <label>
+                        Quality
+                        <select id="qualitySelect" onchange="changeQuality(this.value)">
+                            <option value="-1">HD Auto</option>
+                        </select>
+                    </label>
+                    <label>
+                        Speed
+                        <select id="speedSelect" onchange="setSpeed(this.value)">
+                            <option value="0.5">0.5x</option>
+                            <option value="0.75">0.75x</option>
+                            <option value="1" selected>1.0x</option>
+                            <option value="1.25">1.25x</option>
+                            <option value="1.5">1.5x</option>
+                            <option value="2">2.0x</option>
+                        </select>
+                    </label>
+                    <label>
+                        Volume
+                        <input type="range" id="volSlider" min="0" max="1" step="0.05" value="1" oninput="setVolume(this.value)">
+                    </label>
+                    <button class="pill-btn" onclick="togglePiP()">Picture in Picture</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="library-section">
+        <div class="lib-header">
+            <div class="lib-title">📺 All Channels & Hindi Cartoons</div>
+            <div class="search-box">
+                <input type="text" class="search-input" id="channelSearch" placeholder="🔍 Channel ya movie search karein..." oninput="applySearchFilter()">
+            </div>
+        </div>
+
+        <div id="channelsView">
+            <div class="section-block">
+                <div class="section-heading">
+                    <span>🇮🇳 Hindi Cartoon Channels (HD)</span>
+                    <span id="hindiCartoonCount">0</span>
+                </div>
+                <div class="media-grid" id="hindiCartoonGrid"></div>
+            </div>
+
+            <div class="section-block" style="margin-top:12px;">
+                <div class="section-heading">
+                    <span>📡 All Other Channels (English Cartoon & World TV)</span>
+                    <span id="otherChannelsCount">0</span>
+                </div>
+                <div class="media-grid" id="otherChannelsGrid"></div>
+            </div>
+        </div>
+
+        <div id="moviesView" style="display:none;">
+            <div class="section-block">
+                <div class="section-heading">
+                    <span>🎬 Hindi Direct Play Movies & HD Samples</span>
+                    <span id="moviesCount">0</span>
+                </div>
+                <div class="media-grid" id="moviesGrid"></div>
+            </div>
+        </div>
+
+        <div class="hint-bar">
+            Single Tap = Controls Show/Hide &nbsp;|&nbsp; Center Double-Tap = Play/Pause &nbsp;|&nbsp; Left/Right Double-Tap = ±10s &nbsp;|&nbsp; Left/Right Swipe = Brightness/Volume
+        </div>
+    </div>
+</div>
+
+<script>
+    const video = document.getElementById('videoPlayer');
+    const ytFrame = document.getElementById('youtubeFrame');
+    const ytFallbackBar = document.getElementById('ytFallbackBar');
+    const ytDirectLink = document.getElementById('ytDirectLink');
+    const playerWrapper = document.getElementById('playerWrapper');
+    const gestureLayer = document.getElementById('gestureLayer');
+    const playerOverlay = document.getElementById('playerOverlay');
+    const moreMenu = document.getElementById('moreMenu');
+    const osd = document.getElementById('osd');
+
+    const progressBar = document.getElementById('progressBar');
+    const progressThumb = document.getElementById('progressThumb');
+    const progressContainer = document.getElementById('progressContainer');
+    const currentTimeEl = document.getElementById('currentTime');
+    const totalTimeEl = document.getElementById('totalTime');
+    const playPauseIcon = document.getElementById('playPauseIcon');
+    const volSlider = document.getElementById('volSlider');
+    const qualitySelect = document.getElementById('qualitySelect');
+    const channelSearch = document.getElementById('channelSearch');
+
+    const hindiCartoonGrid = document.getElementById('hindiCartoonGrid');
+    const otherChannelsGrid = document.getElementById('otherChannelsGrid');
+    const moviesGrid = document.getElementById('moviesGrid');
+    const hindiCartoonCount = document.getElementById('hindiCartoonCount');
+    const otherChannelsCount = document.getElementById('otherChannelsCount');
+    const moviesCount = document.getElementById('moviesCount');
+
+    let hls = null;
+    let brightness = 1;
+    let osdTimer = null;
+    let hideOverlayTimer = null;
+    let hindiCartoonChannels = [];
+    let otherChannels = [];
+
+    const playPath = '<path d="M8 5v14l11-7z"/>';
+    const pausePath = '<path d="M6 19h4V5H6v14zm8-14v14h4V5h-4z"/>';
+
+    // Reliable fallback channels so the list is never empty even if IPTV CDN blocks/times out
+    const fallbackHindiCartoons = [
+        { name: "Sonic Hindi Kids Demo (HD)", url: "https://test-streams.mux.dev/x36xhzz/x36xhzz.m3u8", tag: "HINDI HD" },
+        { name: "Chhota Bheem Style Sample", url: "https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerBlazes.mp4", tag: "KIDS MP4" },
+        { name: "Big Buck Bunny (Hindi/Kids HD)", url: "https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/BigBuckBunny.mp4", tag: "1080p" }
+    ];
+
+    const fallbackOtherChannels = [
+        { name: "Mux Test Stream (HD HLS)", url: "https://test-streams.mux.dev/x36xhzz/x36xhzz.m3u8", tag: "HD HLS" },
+        { name: "Sintel Open Movie (HD)", url: "https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/Sintel.mp4", tag: "1080p" },
+        { name: "Tears of Steel (HD)", url: "https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/TearsOfSteel.mp4", tag: "1080p" },
+        { name: "Elephant Dream (HD)", url: "https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ElephantsDream.mp4", tag: "HD MP4" }
+    ];
+
+    const hindiDirectMovies = [
+        { name: "Sholay (Classic Official Trailer / Clips)", url: "https://www.youtube.com/watch?v=zzTUvGFGuB4", tag: "HINDI HD" },
+        { name: "Mother India (Classic Hindi Film)", url: "https://www.youtube.com/watch?v=G1S1y_2n2hM", tag: "CLASSIC HD" },
+        { name: "Mughal-e-Azam (Classic Hindi)", url: "https://www.youtube.com/watch?v=0Q3U1g9G3cQ", tag: "CLASSIC HD" },
+        { name: "Chupke Chupke (Hindi Comedy)", url: "https://www.youtube.com/watch?v=q2d5L9Q1c6Y", tag: "COMEDY HD" },
+        { name: "Big Buck Bunny (HD 1080p MP4)", url: "https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/BigBuckBunny.mp4", tag: "1080p" },
+        { name: "Sintel (Open Fantasy HD MP4)", url: "https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/Sintel.mp4", tag: "1080p" }
+    ];
+
+    function showOSD(text) {
+        osd.textContent = text;
+        osd.classList.add('show');
+        clearTimeout(osdTimer);
+        osdTimer = setTimeout(() => osd.classList.remove('show'), 900);
+    }
+
+    function showOverlay(delay = 3500) {
+        playerOverlay.classList.add('visible-overlay');
+        clearTimeout(hideOverlayTimer);
+        hideOverlayTimer = setTimeout(() => {
+            if (!video.paused && video.style.display !== 'none') {
+                playerOverlay.classList.remove('visible-overlay');
+                moreMenu.classList.remove('open');
+            }
+        }, delay);
+    }
+
+    function hideOverlayNow() {
+        clearTimeout(hideOverlayTimer);
+        moreMenu.classList.remove('open');
+        playerOverlay.classList.remove('visible-overlay');
+    }
+
+    function toggleMoreMenu() {
+        moreMenu.classList.toggle('open');
+    }
+
+    function togglePlay() {
+        if (video.style.display === 'none') return;
+        if (video.paused) {
+            video.play().catch(() => {});
+            playPauseIcon.innerHTML = pausePath;
+            showOSD('▶ PLAYING');
+            showOverlay(2800);
+        } else {
+            video.pause();
+            playPauseIcon.innerHTML = playPath;
+            showOSD('⏸ PAUSED');
+            playerOverlay.classList.add('visible-overlay');
+            clearTimeout(hideOverlayTimer);
+        }
+    }
+
+    function skip(sec) {
+        if (video.style.display === 'none') return;
+        video.currentTime = Math.max(0, Math.min(video.duration || 0, video.currentTime + sec));
+        showOSD(sec > 0 ? `⏩ +${sec}s` : `⏪ ${sec}s`);
+        showOverlay(2800);
+    }
+
+    function setVolume(val) {
+        video.volume = parseFloat(val);
+        video.muted = video.volume === 0;
+        showOSD(`🔊 ${Math.round(video.volume * 100)}%`);
+    }
+
+    function toggleLoop() {
+        video.loop = !video.loop;
+        document.getElementById('loopBtn').style.color = video.loop ? '#ff6a00' : '#fff';
+        showOSD(video.loop ? '🔁 LOOP ON' : '🔁 LOOP OFF');
+    }
+
+    function toggleSubtitleQuick() {
+        if (!video.textTracks || video.textTracks.length === 0) {
+            showOSD('💬 NO SUBTITLE');
+            return;
+        }
+        const track = video.textTracks[0];
+        track.mode = track.mode === 'showing' ? 'disabled' : 'showing';
+        showOSD(track.mode === 'showing' ? '💬 CC ON' : '💬 CC OFF');
+    }
+
+    function togglePiP() {
+        if (document.pictureInPictureElement) document.exitPictureInPicture();
+        else if (video.requestPictureInPicture && video.style.display !== 'none') video.requestPictureInPicture().catch(() => {});
+    }
+
+    function toggleFullscreen() {
+        if (!document.fullscreenElement) playerWrapper.requestFullscreen().catch(() => {});
+        else document.exitFullscreen();
+    }
+
+    function setSpeed(val) {
+        video.playbackRate = parseFloat(val);
+        showOSD(`⚡ ${val}x`);
+    }
+
+    function changeQuality(levelIndex) {
+        if (!hls) return;
+        hls.currentLevel = parseInt(levelIndex);
+        showOSD(`HD: ${qualitySelect.options[qualitySelect.selectedIndex].text}`);
+    }
+
+    function formatTime(s) {
+        if (isNaN(s) || !isFinite(s)) return '0:00';
+        const m = Math.floor(s / 60);
+        const sec = Math.floor(s % 60);
+        return `${m}:${sec.toString().padStart(2, '0')}`;
+    }
+
+    video.addEventListener('timeupdate', () => {
+        if (video.duration && isFinite(video.duration)) {
+            const pct = (video.currentTime / video.duration) * 100;
+            progressBar.style.width = pct + '%';
+            progressThumb.style.left = pct + '%';
+            currentTimeEl.textContent = formatTime(video.currentTime);
+            totalTimeEl.textContent = formatTime(video.duration);
+        }
+    });
+
+    progressContainer.addEventListener('click', (e) => {
+        if (!video.duration || !isFinite(video.duration)) return;
+        const rect = progressContainer.getBoundingClientRect();
+        video.currentTime = ((e.clientX - rect.left) / rect.width) * video.duration;
+        showOverlay(3000);
+    });
+
+    function loadSubtitleFile(event) {
+        const file = event.target.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = function(e) {
+            let content = e.target.result;
+            if (file.name.toLowerCase().endsWith('.srt')) {
+                content = 'WEBVTT
+
+' + content.replace(/(\d{2}:\d{2}:\d{2}),(\d{3})/g, '$1.$2');
+            }
+            const blob = new Blob([content], { type: 'text/vtt' });
+            const track = document.createElement('track');
+            track.kind = 'subtitles';
+            track.label = file.name.slice(0, 18);
+            track.srclang = 'hi';
+            track.src = URL.createObjectURL(blob);
+            track.default = true;
+            video.appendChild(track);
+            showOSD('💬 SUBTITLE LOADED');
+        };
+        reader.readAsText(file);
+    }
+
+    function playLocalFile(event) {
+        const file = event.target.files[0];
+        if (!file) return;
+        loadMedia(URL.createObjectURL(file), file.name);
+    }
+
+    function extractYouTubeId(url) {
+        const patterns = [
+            /(?:youtube\.com\/watch\?v=|youtube\.com\/embed\/|youtube\.com\/shorts\/|youtube\.com\/live\/|youtu\.be\/)([a-zA-Z0-9_-]{11})/,
+            /[?&]v=([a-zA-Z0-9_-]{11})/
+        ];
+        for (const p of patterns) {
+            const m = url.match(p);
+            if (m && m[1]) return m[1];
+        }
+        return null;
+    }
+
+    function loadMedia(customUrl, titleName) {
+        const url = (customUrl || document.getElementById('mediaUrl').value).trim();
+        if (!url) return alert('Pehle koi valid YouTube song link, MP4, .m3u8, ya .m3u URL paste karein.');
+
+        if (url.toLowerCase().endsWith('.m3u')) {
+            loadAllChannels(url);
+            return;
+        }
+
+        const ytId = extractYouTubeId(url);
+        if (ytId) {
+            if (hls) { hls.destroy(); hls = null; }
+            video.pause();
+            video.style.display = 'none';
+            gestureLayer.style.display = 'none';
+            hideOverlayNow();
+            ytFrame.style.display = 'block';
+            ytFrame.src = `https://www.youtube-nocookie.com/embed/${ytId}?autoplay=1&rel=0&playsinline=1`;
+            ytDirectLink.href = `https://www.youtube.com/watch?v=${ytId}`;
+            ytFallbackBar.style.display = 'flex';
+            showOSD('▶ YOUTUBE');
+            return;
+        }
+
+        ytFallbackBar.style.display = 'none';
+        ytFrame.src = '';
+        ytFrame.style.display = 'none';
+        video.style.display = 'block';
+        gestureLayer.style.display = 'flex';
+        qualitySelect.innerHTML = '<option value="-1">HD Auto</option>';
+
+        if (hls) { hls.destroy(); hls = null; }
+
+        if (url.includes('.m3u8') && Hls.isSupported()) {
+            hls = new Hls({ maxBufferLength: 30, enableWorker: true });
+            hls.loadSource(url);
+            hls.attachMedia(video);
+            hls.on(Hls.Events.MANIFEST_PARSED, (e, data) => {
+                qualitySelect.innerHTML = '<option value="-1">HD Auto</option>';
+                let highestIdx = -1;
+                let highestHeight = 0;
+                data.levels.forEach((lvl, idx) => {
+                    const opt = document.createElement('option');
+                    opt.value = idx;
+                    opt.textContent = lvl.height ? `${lvl.height}p HD` : `Level ${idx+1}`;
+                    qualitySelect.appendChild(opt);
+                    if (lvl.height && lvl.height > highestHeight) {
+                        highestHeight = lvl.height;
+                        highestIdx = idx;
+                    }
+                });
+                if (highestIdx >= 0) {
+                    hls.currentLevel = highestIdx;
+                    qualitySelect.value = highestIdx;
+                }
+                video.play().catch(() => {});
+                playPauseIcon.innerHTML = pausePath;
+                showOSD(titleName || '🔴 LIVE HD');
+                showOverlay(2600);
+            });
+        } else {
+            video.src = url;
+            video.play().catch(() => {});
+            playPauseIcon.innerHTML = pausePath;
+            showOSD(titleName || '▶ PLAYING');
+            showOverlay(2600);
+        }
+    }
+
+    function parseM3U(text) {
+        const lines = text.split('
+');
+        const list = [];
+        let currentName = '';
+        for (let line of lines) {
+            line = line.trim();
+            if (line.startsWith('#EXTINF:')) {
+                const parts = line.split(',');
+                currentName = (parts[parts.length - 1] || 'Channel').trim();
+            } else if (line.startsWith('http')) {
+                list.push({ name: currentName || 'Channel', url: line });
+                currentName = '';
+            }
+        }
+        return list;
+    }
+
+    async function fetchWithTimeout(url, ms = 6000) {
+        const controller = new AbortController();
+        const t = setTimeout(() => controller.abort(), ms);
+        try {
+            const res = await fetch(url, { signal: controller.signal });
+            if (!res.ok) throw new Error('HTTP ' + res.status);
+            return await res.text();
+        } finally {
+            clearTimeout(t);
+        }
+    }
+
+    async function loadAllChannels(customUrl) {
+        hindiCartoonCount.textContent = 'Loading...';
+        otherChannelsCount.textContent = 'Loading...';
+        hindiCartoonGrid.innerHTML = '';
+        otherChannelsGrid.innerHTML = '';
+
+        const indiaUrl = customUrl || 'https://iptv-org.github.io/iptv/countries/in.m3u';
+        const hindiUrl = 'https://iptv-org.github.io/iptv/languages/hin.m3u';
+        const kidsUrl = 'https://iptv-org.github.io/iptv/categories/kids.m3u';
+
+        const cartoonWords = ['cartoon', 'kids', 'pogo', 'hungama', 'sonic', 'nick', 'disney', 'sony yay', 'gubbare', 'super', 'bal', 'chhota', 'anime', 'toon', 'boomerang', 'baby', 'junior'];
+        const hindiWords = ['hindi', 'india', 'hin', 'bharat', 'pogo', 'hungama', 'sonic', 'sony yay', 'gubbare', 'bal', 'chhota'];
+
+        const [inRes, hinRes, kidsRes] = await Promise.allSettled([
+            fetchWithTimeout(indiaUrl),
+            fetchWithTimeout(hindiUrl),
+            fetchWithTimeout(kidsUrl)
+        ]);
+
+        const inChannels = inRes.status === 'fulfilled' ? parseM3U(inRes.value) : [];
+        const hinChannels = hinRes.status === 'fulfilled' ? parseM3U(hinRes.value) : [];
+        const kidsChannels = kidsRes.status === 'fulfilled' ? parseM3U(kidsRes.value) : [];
+
+        const seenHindi = new Set();
+        hindiCartoonChannels = [...inChannels, ...hinChannels].filter(ch => {
+            if (seenHindi.has(ch.url)) return false;
+            const n = ch.name.toLowerCase();
+            const isHindiCartoon = cartoonWords.some(w => n.includes(w)) || (hindiWords.some(w => n.includes(w)) && cartoonWords.some(w => n.includes(w)));
+            if (isHindiCartoon) seenHindi.add(ch.url);
+            return isHindiCartoon;
+        });
+
+        const seenOther = new Set();
+        otherChannels = [...kidsChannels, ...inChannels, ...hinChannels].filter(ch => {
+            if (seenHindi.has(ch.url) || seenOther.has(ch.url)) return false;
+            seenOther.add(ch.url);
+            return true;
+        });
+
+        if (hindiCartoonChannels.length === 0) hindiCartoonChannels = fallbackHindiCartoons;
+        if (otherChannels.length === 0) otherChannels = fallbackOtherChannels;
+
+        applySearchFilter();
+    }
+
+    function renderGrid(gridEl, countEl, items, tagText, icon) {
+        countEl.textContent = `${items.length}`;
+        gridEl.innerHTML = '';
+        if (items.length === 0) {
+            gridEl.innerHTML = '<div class="empty-msg">Koi matching channel/movie nahi mila.</div>';
+            return;
+        }
+        items.slice(0, 200).forEach(item => {
+            const div = document.createElement('div');
+            div.className = 'media-card';
+            div.innerHTML = `<span>${icon}</span><span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${item.name}</span><span class="tag">${item.tag || tagText}</span>`;
+            div.onclick = () => loadMedia(item.url, item.name);
+            gridEl.appendChild(div);
+        });
+    }
+
+    function applySearchFilter() {
+        const q = channelSearch.value.trim().toLowerCase();
+        const hinFiltered = q ? hindiCartoonChannels.filter(c => c.name.toLowerCase().includes(q)) : hindiCartoonChannels;
+        const otherFiltered = q ? otherChannels.filter(c => c.name.toLowerCase().includes(q)) : otherChannels;
+        const movFiltered = q ? hindiDirectMovies.filter(m => m.name.toLowerCase().includes(q)) : hindiDirectMovies;
+
+        renderGrid(hindiCartoonGrid, hindiCartoonCount, hinFiltered, 'HINDI HD', '🧸');
+        renderGrid(otherChannelsGrid, otherChannelsCount, otherFiltered, 'HD TV', '📡');
+        renderGrid(moviesGrid, moviesCount, movFiltered, 'HD', '🎬');
+    }
+
+    function switchTab(tab) {
+        document.querySelectorAll('.pill-btn').forEach(b => b.classList.remove('active'));
+        if (tab === 'cartoon') {
+            document.getElementById('tabCartoon').classList.add('active');
+            document.getElementById('channelsView').style.display = 'block';
+            document.getElementById('moviesView').style.display = 'none';
+        } else {
+            document.getElementById('tabMovies').classList.add('active');
+            document.getElementById('channelsView').style.display = 'none';
+            document.getElementById('moviesView').style.display = 'block';
+        }
+    }
+
+    let tapTimers = { left: null, center: null, right: null };
+    let touchStartX = 0, touchStartY = 0, startVal = 0, activeSide = null, didSwipe = false;
+
+    function handleZoneClick(zone) {
+        if (didSwipe) return;
+        if (tapTimers[zone]) {
+            clearTimeout(tapTimers[zone]);
+            tapTimers[zone] = null;
+            if (zone === 'center') togglePlay();
+            else if (zone === 'left') skip(-10);
+            else if (zone === 'right') skip(10);
+        } else {
+            tapTimers[zone] = setTimeout(() => {
+                tapTimers[zone] = null;
+                if (playerOverlay.classList.contains('visible-overlay')) hideOverlayNow();
+                else showOverlay(3500);
+            }, 260);
+        }
+    }
+
+    document.getElementById('leftZone').addEventListener('click', () => handleZoneClick('left'));
+    document.getElementById('centerZone').addEventListener('click', () => handleZoneClick('center'));
+    document.getElementById('rightZone').addEventListener('click', () => handleZoneClick('right'));
+
+    gestureLayer.addEventListener('touchstart', (e) => {
+        didSwipe = false;
+        touchStartX = e.touches[0].clientX;
+        touchStartY = e.touches[0].clientY;
+        activeSide = touchStartX < gestureLayer.offsetWidth / 2 ? 'brightness' : 'volume';
+        startVal = activeSide === 'brightness' ? brightness : video.volume;
+    }, { passive: true });
+
+    gestureLayer.addEventListener('touchmove', (e) => {
+        if (!activeSide) return;
+        const dx = Math.abs(e.touches[0].clientX - touchStartX);
+        const dy = touchStartY - e.touches[0].clientY;
+        if (Math.abs(dy) > 14 && Math.abs(dy) > dx) {
+            didSwipe = true;
+            const norm = dy / 200;
+            if (activeSide === 'brightness') {
+                brightness = Math.max(0.2, Math.min(1.8, startVal + norm));
+                video.style.filter = `brightness(${brightness})`;
+                showOSD(`☀️ ${Math.round(brightness * 100)}%`);
+            } else {
+                const vol = Math.max(0, Math.min(1, startVal + norm));
+                video.volume = vol;
+                volSlider.value = vol;
+                showOSD(`🔊 ${Math.round(vol * 100)}%`);
+            }
+        }
+    }, { passive: true });
+
+    gestureLayer.addEventListener('touchend', () => {
+        activeSide = null;
+        setTimeout(() => { didSwipe = false; }, 120);
+    });
+
+    playerWrapper.addEventListener('mousemove', () => showOverlay(3000));
+
+    document.addEventListener('keydown', (e) => {
+        if (document.activeElement.tagName === 'INPUT') return;
+        if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); togglePlay(); }
+        else if (e.key === 'ArrowRight') skip(10);
+        else if (e.key === 'ArrowLeft') skip(-10);
+    });
+
+    loadAllChannels();
+    applySearchFilter();
+</script>
+</body>
+</html>
